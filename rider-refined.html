@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodTrack - Rider Portal</title>
+    <style>
+        :root {
+            --color-primary: #ff6b35;
+            --color-success: #4caf50;
+            --color-warning: #ffc107;
+            --color-bg: #fff8f0;
+            --color-text: #2d1810;
+            --color-surface: #ffffff;
+            --radius-md: 10px;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--color-bg); color: var(--color-text); padding: 2rem; }
+
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        /* Header */
+        .header {
+            background: var(--color-surface); padding: 1.5rem; border-radius: var(--radius-md);
+            box-shadow: var(--shadow); margin-bottom: 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .rider-info h1 { font-size: 1.5rem; color: var(--color-primary); }
+        .rider-info p { color: #8b6f47; }
+        .btn-logout { background: none; border: 2px solid #ddd; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
+
+        /* Stats Row */
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card {
+            background: var(--color-surface); padding: 1.5rem; border-radius: var(--radius-md);
+            text-align: center; box-shadow: var(--shadow);
+        }
+        .stat-val { font-size: 2rem; font-weight: bold; color: var(--color-primary); }
+
+        /* Availability Toggle */
+        .status-section { margin-bottom: 2rem; background: var(--color-surface); padding: 1rem; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; }
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--color-success); }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        /* Delivery Lists */
+        .section-title { font-size: 1.4rem; margin-bottom: 1rem; border-bottom: 2px solid #ffe4cc; padding-bottom: 0.5rem; }
+        .delivery-card {
+            background: var(--color-surface); border-radius: var(--radius-md); padding: 1.5rem;
+            margin-bottom: 1rem; box-shadow: var(--shadow); border-left: 5px solid var(--color-primary);
+            display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center;
+        }
+        .delivery-details strong { display: block; margin-bottom: 0.25rem; font-size: 1.1rem; }
+        .delivery-meta { color: #666; font-size: 0.9rem; margin-top: 0.5rem; line-height: 1.5; }
+        
+        .btn-action {
+            padding: 0.8rem 1.5rem; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white;
+            transition: transform 0.2s;
+        }
+        .btn-accept { background: var(--color-success); }
+        .btn-complete { background: var(--color-primary); }
+        .btn-action:hover { transform: scale(1.05); }
+
+        .empty-state { text-align: center; color: #888; padding: 2rem; font-style: italic; }
+        
+        #toast { position: fixed; bottom: 2rem; right: 2rem; background: #333; color: white; padding: 1rem; border-radius: 8px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="rider-info">
+                <h1 id="riderName">Rider Dashboard</h1>
+                <p id="vehicleType">Vehicle: Loading...</p>
+            </div>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-val" id="todayCount">0</div>
+                <div>Deliveries Today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="todayEarnings">$0</div>
+                <div>Earnings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val">5.0 ★</div>
+                <div>Rating</div>
+            </div>
+        </div>
+
+        <div class="status-section">
+            <span style="font-weight: bold; font-size: 1.1rem;">Status: <span id="statusText">Offline 🔴</span></span>
+            <label class="switch">
+                <input type="checkbox" id="availabilityToggle" onchange="toggleStatus()">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <h2 class="section-title">Active Delivery</h2>
+        <div id="activeDelivery"></div>
+
+        <h2 class="section-title">Available Jobs</h2>
+        <div id="availableJobs"></div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script src="storage.js"></script>
+    <script src="utils.js"></script>
+    <script>
+        let currentUser = null;
+
+        function init() {
+            currentUser = getCurrentUser();
+            if(!currentUser || currentUser.role !== 'rider') window.location.href = 'index.html';
+            
+            // Get fresh user data
+            const freshUser = getUsers().riders.find(r => r.id === currentUser.id);
+            currentUser = freshUser; // Sync
+            
+            document.getElementById('riderName').textContent = currentUser.name;
+            document.getElementById('vehicleType').textContent = 'Vehicle: ' + (currentUser.vehicleType || 'Not set');
+            
+            // Set toggle state
+            const toggle = document.getElementById('availabilityToggle');
+            toggle.checked = currentUser.available;
+            updateStatusText(currentUser.available);
+
+            refreshData();
+            setInterval(refreshData, 5000);
+        }
+
+        function refreshData() {
+            const orders = getOrders();
+            const myActive = orders.find(o => o.riderId === currentUser.id && o.status === 'Delivering');
+            
+            // FIX: Changed 'Ready' to 'ReadyForPickup' to match the status set by the restaurant.
+            const available = orders.filter(o => o.status === 'ReadyForPickup' && !o.riderId); 
+            
+            const myCompleted = orders.filter(o => o.riderId === currentUser.id && o.status === 'Delivered');
+
+            // Render Stats
+            document.getElementById('todayCount').textContent = myCompleted.length;
+            const earnings = myCompleted.reduce((sum, o) => sum + 5.00, 0); // Flat $5 fee logic
+            document.getElementById('todayEarnings').textContent = '$' + earnings.toFixed(2);
+
+            // Render Active
+            const activeContainer = document.getElementById('activeDelivery');
+            if(myActive) {
+                activeContainer.innerHTML = `
+                    <div class="delivery-card" style="border-left-color: var(--color-warning);">
+                        <div class="delivery-details">
+                            <strong>Current Delivery #${myActive.id.slice(-4)}</strong>
+                            <div class="delivery-meta">
+                                🏪 <b>Pickup:</b> ${escapeHtml(myActive.restaurantName)}<br>
+                                📍 <b>Dropoff:</b> ${escapeHtml(myActive.customerName)}<br>
+                                💰 <b>Total Order:</b> $${myActive.total.toFixed(2)}
+                            </div>
+                        </div>
+                        <button class="btn-action btn-complete" onclick="markDelivered('${myActive.id}')">Complete Dropoff</button>
+                    </div>`;
+            } else {
+                activeContainer.innerHTML = '<div class="empty-state">No active deliveries. Pick one below!</div>';
+            }
+
+            // Render Available
+            const availableContainer = document.getElementById('availableJobs');
+            if(!currentUser.available) {
+                availableContainer.innerHTML = '<div class="empty-state">You are currently Offline. Go Online to see jobs.</div>';
+            } else if(available.length === 0) {
+                availableContainer.innerHTML = '<div class="empty-state">No orders ready for pickup right now.</div>';
+            } else {
+                availableContainer.innerHTML = available.map(o => `
+                    <div class="delivery-card">
+                        <div class="delivery-details">
+                            <strong>Order #${o.id.slice(-4)}</strong>
+                            <div class="delivery-meta">
+                                🏪 ${escapeHtml(o.restaurantName)}<br>
+                                📍 Deliver to ${escapeHtml(o.customerName)}<br>
+                                💵 Earn: $5.00
+                            </div>
+                        </div>
+                        <button class="btn-action btn-accept" onclick="acceptJob('${o.id}')">Accept Job</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function toggleStatus() {
+            const isOnline = document.getElementById('availabilityToggle').checked;
+            const users = getUsers();
+            const me = users.riders.find(r => r.id === currentUser.id);
+            me.available = isOnline;
+            setUsers(users);
+            currentUser.available = isOnline; // Local update
+            
+            updateStatusText(isOnline);
+            refreshData();
+            toast(isOnline ? "You are now Online" : "You are now Offline");
+        }
+
+        function updateStatusText(isOnline) {
+            const text = document.getElementById('statusText');
+            text.textContent = isOnline ? "Online 🟢" : "Offline 🔴";
+        }
+
+        function acceptJob(id) {
+            const orders = getOrders();
+            // Check if I already have an active job
+            if(orders.some(o => o.riderId === currentUser.id && o.status === 'Delivering')) {
+                return toast("Finish your current delivery first!");
+            }
+
+            const order = orders.find(o => o.id === id);
+            if(order && !order.riderId) {
+                order.riderId = currentUser.id;
+                order.riderName = currentUser.name;
+                order.status = 'Delivering';
+                setOrders(orders);
+                toast("Job Accepted! Head to the restaurant.");
+                refreshData();
+            } else {
+                toast("Order no longer available.");
+                refreshData();
+            }
+        }
+
+        function markDelivered(id) {
+            if(!confirm("Confirm delivery completion?")) return;
+            const orders = getOrders();
+            const order = orders.find(o => o.id === id);
+            if(order) {
+                order.status = 'Delivered';
+                order.deliveredAt = new Date().toISOString();
+                setOrders(orders);
+                toast("Delivery Complete! Great work.");
+                refreshData();
+            }
+        }
+
+        function logout() {
+            setCurrentUser(null);
+            window.location.href = 'index.html';
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

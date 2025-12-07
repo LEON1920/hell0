@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodTrack - Login</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 { color: #ff6b35; margin-bottom: 10px; }
+        p { color: #666; margin-bottom: 30px; }
+
+        /* Role Selection View */
+        .role-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .role-card {
+            background: #fff;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .role-card:hover {
+            border-color: #ff6b35;
+            background-color: #fff8f0;
+            transform: translateY(-2px);
+        }
+
+        .role-icon { font-size: 2rem; margin-bottom: 10px; display: block; }
+        .role-name { font-weight: bold; color: #333; }
+
+        /* Login Form View */
+        #authSection { display: none; text-align: left; }
+
+        .back-btn {
+            background: none; border: none; color: #666; 
+            cursor: pointer; margin-bottom: 20px; font-size: 0.9rem;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .back-btn:hover { color: #333; text-decoration: underline; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+        input, select {
+            width: 100%; padding: 10px;
+            border: 1px solid #ddd; border-radius: 4px;
+            font-size: 1rem; box-sizing: border-box;
+        }
+        input:focus { border-color: #ff6b35; outline: none; }
+
+        .btn-primary {
+            width: 100%; padding: 12px;
+            background-color: #ff6b35; color: white;
+            border: none; border-radius: 4px;
+            font-size: 1rem; font-weight: bold;
+            cursor: pointer; margin-top: 10px;
+        }
+        .btn-primary:hover { background-color: #e65a28; }
+
+        .switch-mode {
+            text-align: center; margin-top: 15px; font-size: 0.9rem;
+        }
+        .switch-mode a { color: #ff6b35; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 1. Role Selection Screen -->
+        <div id="roleSelection">
+            <h1>FoodTrack</h1>
+            <p>Select your role to continue</p>
+            
+            <div class="role-grid">
+                <div class="role-card" onclick="showAuth('customer')">
+                    <span class="role-icon">🍕</span>
+                    <span class="role-name">Customer</span>
+                </div>
+                <div class="role-card" onclick="showAuth('restaurant')">
+                    <span class="role-icon">🏪</span>
+                    <span class="role-name">Restaurant</span>
+                </div>
+                <div class="role-card" onclick="showAuth('rider')">
+                    <span class="role-icon">🚴</span>
+                    <span class="role-name">Rider</span>
+                </div>
+                <div class="role-card" onclick="showAuth('admin')">
+                    <span class="role-icon">⚙️</span>
+                    <span class="role-name">Admin</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Authentication Screen (Login/Register) -->
+        <div id="authSection">
+            <button class="back-btn" onclick="showRoles()">← Back to Roles</button>
+            <h2 id="authTitle">Login</h2>
+            
+            <form id="authForm" onsubmit="handleAuth(event)">
+                <div class="form-group">
+                    <label>User ID</label>
+                    <input type="text" id="userId" placeholder="Enter ID" required>
+                </div>
+                
+                <!-- Registration Fields -->
+                <div id="registerFields" style="display: none;">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="userName" placeholder="Full Name">
+                    </div>
+                    
+                    <div class="form-group" id="locationGroup" style="display: none;">
+                        <label>Restaurant Location</label>
+                        <input type="text" id="userLocation" placeholder="Address">
+                    </div>
+
+                    <div class="form-group" id="vehicleGroup" style="display: none;">
+                        <label>Vehicle Type</label>
+                        <select id="vehicleType">
+                            <option value="Bicycle">Bicycle 🚲</option>
+                            <option value="Motorcycle">Motorcycle 🏍️</option>
+                            <option value="Car">Car 🚗</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="Enter Password" required>
+                </div>
+
+                <button type="submit" class="btn-primary" id="submitBtn">Login</button>
+            </form>
+
+            <div class="switch-mode">
+                <span id="switchText">New here? </span>
+                <a onclick="toggleMode()" id="switchLink">Create an account</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script src="storage.js"></script>
+    <script src="utils.js"></script>
+    <script>
+        let selectedRole = '';
+        let isLogin = true;
+
+        // Auto-redirect if logged in
+        const currentUser = getCurrentUser();
+        if(currentUser) {
+            window.location.href = currentUser.role + '-refined.html';
+        }
+
+        function showRoles() {
+            document.getElementById('roleSelection').style.display = 'block';
+            document.getElementById('authSection').style.display = 'none';
+            // Reset to login mode
+            isLogin = true;
+            updateAuthUI();
+        }
+
+        function showAuth(role) {
+            selectedRole = role;
+            document.getElementById('roleSelection').style.display = 'none';
+            document.getElementById('authSection').style.display = 'block';
+            updateAuthUI();
+        }
+
+        function toggleMode() {
+            isLogin = !isLogin;
+            updateAuthUI();
+        }
+
+        function updateAuthUI() {
+            const title = document.getElementById('authTitle');
+            const btn = document.getElementById('submitBtn');
+            const regFields = document.getElementById('registerFields');
+            const switchText = document.getElementById('switchText');
+            const switchLink = document.getElementById('switchLink');
+
+            // Show/Hide Role Specific Inputs
+            document.getElementById('locationGroup').style.display = (selectedRole === 'restaurant') ? 'block' : 'none';
+            document.getElementById('vehicleGroup').style.display = (selectedRole === 'rider') ? 'block' : 'none';
+
+            if (isLogin) {
+                title.textContent = `Login as ${capitalize(selectedRole)}`;
+                btn.textContent = 'Login';
+                regFields.style.display = 'none';
+                switchText.textContent = 'New here? ';
+                switchLink.textContent = 'Create an account';
+                // Remove required attribute from hidden register fields
+                document.getElementById('userName').required = false;
+            } else {
+                title.textContent = `Register as ${capitalize(selectedRole)}`;
+                btn.textContent = 'Register';
+                regFields.style.display = 'block';
+                switchText.textContent = 'Already have an account? ';
+                switchLink.textContent = 'Login here';
+                document.getElementById('userName').required = true;
+            }
+        }
+
+        function handleAuth(e) {
+            e.preventDefault();
+            const id = document.getElementById('userId').value.trim();
+            const pass = document.getElementById('password').value.trim();
+
+            if(isLogin) {
+                // Login Logic
+                const users = getUsers();
+                const roleUsers = users[selectedRole + 's'] || [];
+                const user = roleUsers.find(u => u.id === id && u.password === pass);
+                
+                if(user) {
+                    setCurrentUser(user);
+                    toast('Welcome back!');
+                    setTimeout(() => window.location.href = selectedRole + '-refined.html', 500);
+                } else {
+                    toast('Invalid ID or Password');
+                }
+            } else {
+                // Register Logic
+                const name = document.getElementById('userName').value.trim();
+                const users = getUsers();
+                
+                // Check ID uniqueness across all roles
+                const allUsers = [...users.customers, ...users.restaurants, ...users.riders, ...users.admins];
+                if(allUsers.find(u => u.id === id)) {
+                    return toast('ID already taken!');
+                }
+
+                const newUser = { id, name, password: pass, role: selectedRole };
+                
+                if(selectedRole === 'restaurant') {
+                    newUser.location = document.getElementById('userLocation').value || 'Unknown';
+                    newUser.menu = [];
+                } else if(selectedRole === 'rider') {
+                    newUser.vehicleType = document.getElementById('vehicleType').value;
+                    newUser.available = true;
+                }
+
+                users[selectedRole + 's'].push(newUser);
+                setUsers(users);
+                setCurrentUser(newUser);
+                toast('Account created successfully!');
+                setTimeout(() => window.location.href = selectedRole + '-refined.html', 500);
+            }
+        }
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+    </script>
+</body>
+</html>

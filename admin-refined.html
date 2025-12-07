@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodTrack - Admin</title>
+    <style>
+        :root {
+            --color-primary: #ff6b35;
+            --color-danger: #f44336;
+            --color-bg: #fff8f0;
+            --color-surface: #ffffff;
+            --color-text: #2d1810;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--color-bg); color: var(--color-text); padding: 2rem; }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .btn-logout { background: white; border: 1px solid #ccc; padding: 0.5rem 1rem; cursor: pointer; border-radius: 4px; }
+
+        .dashboard-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .card { background: var(--color-surface); padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center; }
+        .card-num { font-size: 2.5rem; font-weight: bold; color: var(--color-primary); }
+
+        .panel { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 2rem; }
+        .panel h2 { border-bottom: 2px solid #eee; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 1rem; border-bottom: 1px solid #eee; }
+        th { color: #666; font-weight: 600; }
+        
+        .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 0.85rem; background: #eee; }
+        
+        .btn-del { background: #ffebee; color: var(--color-danger); border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-del:hover { background: var(--color-danger); color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ Admin Dashboard</h1>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="dashboard-cards">
+            <div class="card">
+                <div class="card-num" id="totalUsers">0</div>
+                <div>Total Users</div>
+            </div>
+            <div class="card">
+                <div class="card-num" id="activeOrders">0</div>
+                <div>Active Orders</div>
+            </div>
+            <div class="card">
+                <div class="card-num" id="totalRev">$0</div>
+                <div>Total Revenue</div>
+            </div>
+            <div class="card">
+                <div class="card-num">100%</div>
+                <div>System Health</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>📦 Recent Orders</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Restaurant</th>
+                        <th>Customer</th>
+                        <th>Status</th>
+                        <th>Total</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTable"></tbody>
+            </table>
+        </div>
+
+        <div class="panel">
+            <h2>👥 User Management</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Role</th>
+                        <th>Name</th>
+                        <th>ID</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="toast" style="position:fixed; bottom:20px; right:20px; background:#333; color:white; padding:10px; border-radius:5px; display:none;"></div>
+
+    <script src="storage.js"></script>
+    <script src="utils.js"></script>
+    <script>
+        function init() {
+            const user = getCurrentUser();
+            if(!user || user.role !== 'admin') window.location.href = 'index.html';
+            
+            renderDashboard();
+            setInterval(renderDashboard, 10000); // Auto refresh
+        }
+
+        function renderDashboard() {
+            const users = getUsers();
+            const orders = getOrders();
+            
+            // Stats
+            const allUsers = [...users.customers, ...users.restaurants, ...users.riders];
+            document.getElementById('totalUsers').textContent = allUsers.length;
+            document.getElementById('activeOrders').textContent = orders.filter(o => o.status !== 'Delivered' && o.status !== 'Cancelled').length;
+            const rev = orders.filter(o => o.status === 'Delivered').reduce((a,b)=>a+b.total,0);
+            document.getElementById('totalRev').textContent = '$' + rev.toFixed(0);
+
+            // Orders Table
+            const ordersHtml = orders.slice(-5).reverse().map(o => `
+                <tr>
+                    <td>${o.id.slice(-6)}</td>
+                    <td>${escapeHtml(o.restaurantName)}</td>
+                    <td>${escapeHtml(o.customerName)}</td>
+                    <td><span class="status-badge">${o.status}</span></td>
+                    <td>$${o.total.toFixed(2)}</td>
+                    <td>
+                        ${(o.status !== 'Delivered' && o.status !== 'Cancelled') 
+                            ? `<button class="btn-del" onclick="cancelOrder('${o.id}')">Cancel</button>` 
+                            : '-'}
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('ordersTable').innerHTML = ordersHtml || '<tr><td colspan="6">No orders found</td></tr>';
+
+            // Users Table
+            const usersHtml = allUsers.map(u => `
+                <tr>
+                    <td><b style="text-transform:capitalize;">${u.role}</b></td>
+                    <td>${escapeHtml(u.name)}</td>
+                    <td>${u.id}</td>
+                    <td><button class="btn-del" onclick="deleteUser('${u.role}', '${u.id}')">Remove</button></td>
+                </tr>
+            `).join('');
+            document.getElementById('usersTable').innerHTML = usersHtml;
+        }
+
+        function deleteUser(role, id) {
+            if(!confirm("Permanently delete this user?")) return;
+            const users = getUsers();
+            users[role+'s'] = users[role+'s'].filter(u => u.id !== id);
+            setUsers(users);
+            toast("User deleted");
+            renderDashboard();
+        }
+
+        function cancelOrder(id) {
+            if(!confirm("Force cancel this order?")) return;
+            const orders = getOrders();
+            const o = orders.find(x => x.id === id);
+            if(o) {
+                o.status = 'Cancelled';
+                setOrders(orders);
+                toast("Order cancelled");
+                renderDashboard();
+            }
+        }
+
+        function logout() {
+            setCurrentUser(null);
+            window.location.href = 'index.html';
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

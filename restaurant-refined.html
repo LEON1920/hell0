@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodTrack - Restaurant Portal</title>
+    <style>
+        :root {
+            --color-primary: #ff6b35;
+            --color-primary-hover: #ff5722;
+            --color-success: #4caf50;
+            --color-warning: #ffc107;
+            --color-danger: #f44336;
+            --color-bg: #fff8f0;
+            --color-surface: #ffffff;
+            --color-text: #2d1810;
+            --color-text-secondary: #8b6f47;
+            --color-border: #ffe4cc;
+            --shadow-sm: 0 2px 4px rgba(255, 107, 53, 0.1);
+            --shadow-md: 0 4px 8px rgba(255, 107, 53, 0.15);
+            --shadow-lg: 0 8px 16px rgba(255, 107, 53, 0.2);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--color-bg);
+            color: var(--color-text);
+            padding: 1.5rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: var(--color-surface);
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .restaurant-info h1 {
+            font-size: 1.8rem;
+            color: var(--color-primary);
+        }
+
+        .restaurant-info p {
+            color: var(--color-text-secondary);
+        }
+
+        .btn-logout {
+            background: none;
+            border: 2px solid var(--color-border);
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: var(--color-danger);
+            color: white;
+            border-color: var(--color-danger);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            /* Auto-fit for flexibility, accommodating 4-6 cards nicely */
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--color-surface);
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+            border-bottom: 5px solid var(--color-primary);
+            transition: all 0.3s ease; /* UI Improvement: Added transition */
+            cursor: default;
+        }
+
+        /* UI Improvement: Hover effect for Stat Cards */
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+            border-bottom-width: 8px; 
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--color-primary);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--color-text-secondary);
+            margin-top: 0.25rem;
+        }
+        
+        /* NEW: Rating Display Styles */
+        .stat-value.rating-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .stat-value.rating-display .rating-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--color-primary);
+        }
+
+        .rating-stars {
+            font-size: 1.2rem;
+        }
+        
+        .star-filled {
+            color: gold;
+            font-size: 1.2rem;
+        }
+        
+        .star-empty {
+            color: #ccc;
+            font-size: 1.2rem;
+        }
+
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--color-border);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            color: var(--color-primary);
+            border-bottom: 3px solid var(--color-primary);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 1rem 0;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Order List */
+        .order-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .order-card {
+            background: var(--color-surface);
+            padding: 1.5rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            /* Initial border */
+            border-left: 5px solid var(--color-warning); 
+            transition: border-left-color 0.3s ease;
+        }
+
+        /* UI Improvement: Dynamic Order Card Status Indicator */
+        .order-card.Pending { border-left-color: var(--color-warning); }
+        .order-card.Confirmed { border-left-color: var(--color-primary); }
+        .order-card.Preparing { border-left-color: #ff9800; }
+        .order-card.ReadyForPickup { border-left-color: #607d8b; }
+        .order-card.Delivering { border-left-color: #2196f3; }
+        .order-card.Delivered { border-left-color: var(--color-success); }
+        .order-card.Cancelled { border-left-color: var(--color-danger); }
+
+
+        .order-card h3 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .order-card h3 .order-status {
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: var(--radius-sm);
+            font-weight: normal;
+            color: white;
+        }
+
+        .order-card h3 .status-Pending { background-color: var(--color-warning); }
+        .order-card h3 .status-Confirmed { background-color: var(--color-primary); }
+        .order-card h3 .status-Preparing { background-color: #ff9800; }
+        .order-card h3 .status-ReadyForPickup { background-color: #607d8b; }
+        .order-card h3 .status-Delivering { background-color: #2196f3; }
+        .order-card h3 .status-Delivered { background-color: var(--color-success); }
+        .order-card h3 .status-Cancelled { background-color: var(--color-danger); }
+
+
+        .order-details {
+            font-size: 0.9rem;
+            color: var(--color-text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .order-item-list {
+            list-style: none;
+            margin-bottom: 1rem;
+            padding-left: 0;
+            border-top: 1px solid #eee;
+            padding-top: 0.5rem;
+        }
+
+        .order-item-list li {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            padding: 0.25rem 0;
+        }
+
+        .order-total {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--color-text);
+            margin-top: 0.75rem;
+            border-top: 1px solid var(--color-border);
+            padding-top: 0.5rem;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        .btn-status-update {
+            background-color: var(--color-primary); /* Changed to primary for better look */
+        }
+
+        .btn-status-update:hover {
+            background-color: var(--color-primary-hover);
+            transform: translateY(-2px);
+        }
+
+        /* Menu Management */
+        .menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--color-border);
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--color-primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .dish-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.3s ease;
+        }
+
+        .dish-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .dish-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            background-color: #f7f7f7;
+            display: block;
+        }
+
+        .dish-content {
+            padding: 1rem;
+        }
+
+        .dish-content h4 {
+            font-size: 1.25rem;
+            margin-bottom: 0.25rem;
+            color: var(--color-primary);
+        }
+
+        .dish-content p {
+            font-size: 0.85rem;
+            color: var(--color-text-secondary);
+            margin-bottom: 0.75rem;
+            height: 40px; /* Fixed height for description */
+            overflow: hidden;
+        }
+
+        .dish-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dish-price {
+            font-weight: bold;
+            font-size: 1.4rem;
+        }
+
+        .dish-actions button {
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: background-color 0.2s;
+        }
+        
+        .dish-actions button:hover {
+            background-color: var(--color-primary-hover);
+        }
+
+        /* New Modal Styles for 'Fancy' Dish Creation */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            z-index: 1000;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--color-surface);
+            padding: 2.5rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            width: 90%;
+            max-width: 500px;
+            transform: scale(0.9);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            position: relative;
+        }
+
+        .modal-overlay.open .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-content h2 {
+            color: var(--color-primary);
+            border-bottom: 2px solid var(--color-border);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .close-modal-btn {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: var(--color-text-secondary);
+        }
+
+        .close-modal-btn:hover {
+            color: var(--color-danger);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--color-text);
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.2);
+            outline: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn-cancel {
+            background: #eee;
+            color: var(--color-text);
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background: #ddd;
+        }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            right: 12px;
+            bottom: 12px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            z-index: 9999;
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="restaurant-info">
+                <h1 id="restaurantName">Restaurant Dashboard</h1>
+                <p id="restaurantLocation">Location: Loading...</p>
+            </div>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card" style="border-bottom-color: var(--color-warning);">
+                <div class="stat-value" id="pendingOrdersCount">0</div>
+                <div class="stat-label">Pending Orders</div>
+            </div>
+            <div class="stat-card" style="border-bottom-color: var(--color-primary);">
+                <div class="stat-value" id="readyOrdersCount">0</div>
+                <div class="stat-label">Preparing Orders</div>
+            </div>
+            <div class="stat-card" style="border-bottom-color: var(--color-success);">
+                <div class="stat-value" id="dailyRevenue">$0.00</div>
+                <div class="stat-label">Daily Revenue</div>
+            </div>
+            
+            <div class="stat-card" style="border-bottom-color: gold;">
+                <div class="stat-value rating-display" id="restaurantRatingCard">
+                    <span class="rating-value">N/A</span>
+                    <span class="rating-stars"></span>
+                </div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+            
+            <div class="stat-card" style="border-bottom-color: #607d8b;">
+                <div class="stat-value" id="totalReviewsCount">0</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+            
+             <div class="stat-card" style="border-bottom-color: var(--color-primary-hover);">
+                <div class="stat-value" id="totalDishes">0</div>
+                <div class="stat-label">Total Dishes</div>
+            </div>
+        </div>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab(event, 'orders')">Active Orders</button>
+            <button class="tab-btn" onclick="openTab(event, 'menu')">Menu Management</button>
+        </div>
+
+        <div id="orders" class="tab-content active">
+            <div class="order-list" id="ordersList">
+                </div>
+        </div>
+
+        <div id="menu" class="tab-content">
+            <div class="menu-header">
+                <h2>Manage Menu Items</h2>
+                <button class="btn-primary" onclick="openDishModal()">+ Add New Dish</button>
+            </div>
+            <div class="menu-grid" id="menuGrid">
+                </div>
+        </div>
+
+    </div>
+
+    <div id="dishModal" class="modal-overlay">
+        <form id="dishForm" class="modal-content">
+            <span class="close-modal-btn" onclick="closeDishModal()">&times;</span>
+            <h2 id="modalTitle">Add New Dish</h2>
+            
+            <input type="hidden" id="dishId">
+
+            <div class="form-group">
+                <label for="dishName">Dish Name</label>
+                <input type="text" id="dishName" required>
+            </div>
+
+            <div class="form-group">
+                <label for="dishDescription">Description</label>
+                <textarea id="dishDescription" rows="3" required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="dishPrice">Price ($)</label>
+                <input type="number" id="dishPrice" step="0.01" min="0" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="dishCategory">Category</label>
+                <input type="text" id="dishCategory" placeholder="e.g., Appetizer, Main Course" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="dishImageUrl">Image URL (Optional)</label>
+                <input type="url" id="dishImageUrl" placeholder="https://example.com/image.jpg">
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeDishModal()">Cancel</button>
+                <button type="submit" class="btn-primary">Save Dish</button>
+            </div>
+        </form>
+    </div>
+    
+    <div class="toast" id="toast" style="display:none;"></div>
+    
+    <script src="storage.js"></script>
+    <script src="utils.js"></script>
+    <script>
+        // Placeholder for toast until utils.js loads, though we expect utils.js to load first
+        if (!window.toast) {
+            window.toast = (msg) => { console.log('TOAST:', msg); };
+        }
+        
+        let currentUser = null;
+        let currentEditDish = null; // Stores dish object when editing
+
+        /**
+         * Checks if the current user is authenticated as a restaurant role.
+         * If not, redirects to index.html.
+         * @returns {boolean} True if authenticated, false otherwise.
+         */
+        function checkAuth() {
+            currentUser = getCurrentUser();
+            if (!currentUser || currentUser.role !== 'restaurant') {
+                // If not authenticated, redirect.
+                window.location.replace('index.html');
+                return false;
+            }
+            // Update UI elements with restaurant info
+            document.getElementById('restaurantName').textContent = currentUser.name;
+            document.getElementById('restaurantLocation').textContent = 'Location: ' + (currentUser.location || 'Not set');
+            return true;
+        }
+
+        function getRestaurantData() {
+            const users = getUsers();
+            return users.restaurants.find(r => r.id === currentUser.id);
+        }
+
+        // --- UPDATED loadStats to include rating calculation and display ---
+        function loadStats() {
+            const restaurant = getRestaurantData();
+            const orders = getOrders().filter(o => o.restaurantId === currentUser.id);
+            const reviews = getReviews().filter(r => r.restaurantId === currentUser.id); // Get reviews for this restaurant
+            
+            // Calculate Average Rating
+            let averageRating = 0;
+            if (reviews.length > 0) {
+                const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
+                averageRating = (totalRating / reviews.length);
+            }
+            
+            const today = new Date().toISOString().slice(0, 10);
+            const pending = orders.filter(o => o.status === 'Pending').length;
+            const preparing = orders.filter(o => o.status === 'Preparing').length;
+            const ready = orders.filter(o => o.status === 'ReadyForPickup').length;
+            const revenue = orders 
+                .filter(o => o.status === 'Delivered' && o.createdAt && o.createdAt.startsWith(today))
+                .reduce((sum, o) => sum + o.total, 0);
+
+            document.getElementById('pendingOrdersCount').textContent = pending;
+            document.getElementById('readyOrdersCount').textContent = ready + preparing; // Combined into 'Ready' for simpler display
+            document.getElementById('totalDishes').textContent = restaurant.menu ? restaurant.menu.length : 0;
+            document.getElementById('dailyRevenue').textContent = '$' + revenue.toFixed(2);
+            
+            // NEW: Update rating stats
+            const ratingCard = document.getElementById('restaurantRatingCard');
+            document.getElementById('totalReviewsCount').textContent = reviews.length;
+            
+            if (reviews.length > 0) {
+                ratingCard.querySelector('.rating-value').textContent = averageRating.toFixed(1);
+                // Use the global renderStars function from utils.js
+                ratingCard.querySelector('.rating-stars').innerHTML = renderStars(averageRating); 
+            } else {
+                ratingCard.querySelector('.rating-value').textContent = 'N/A';
+                ratingCard.querySelector('.rating-stars').innerHTML = '';
+            }
+        }
+        // --- END UPDATED loadStats ---
+
+        function nextStatus(current) {
+            switch (current) {
+                case 'Pending': return 'Confirmed';
+                case 'Confirmed': return 'Preparing';
+                case 'Preparing': return 'ReadyForPickup';
+                case 'ReadyForPickup': return 'Delivering'; // Rider action
+                case 'Delivering': return 'Delivered'; // Rider action
+                default: return 'No Change';
+            }
+        }
+
+        // --- UPDATED renderOrders to use new CSS classes ---
+        function renderOrders() {
+            const orders = getOrders()
+                .filter(o => o.restaurantId === currentUser.id && o.status !== 'Delivered' && o.status !== 'Cancelled')
+                .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+            const listContainer = document.getElementById('ordersList');
+
+            if (orders.length === 0) {
+                listContainer.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1; text-align: center; color: #888; padding: 2rem;">No active orders right now.</div>';
+                return;
+            }
+
+            listContainer.innerHTML = orders.map(order => {
+                const statusClass = order.status.replace(/\s/g, ''); // For CSS class
+                const next = nextStatus(order.status);
+                
+                // Show order card only for steps the restaurant controls
+                if (order.status === 'Delivering' || order.status === 'ReadyForPickup') {
+                    // Orders past 'ReadyForPickup' are handled by the rider. Restaurant can only wait.
+                    // This is for visual tracking primarily.
+                }
+
+                return `
+                    <div class="order-card ${statusClass}">
+                        <h3>
+                            Order #${order.id.slice(-6)} 
+                            <span class="order-status status-${statusClass}">${order.status}</span>
+                        </h3>
+                        <div class="order-details">
+                            Customer: ${escapeHtml(order.customerName)} | Total: $${order.total.toFixed(2)}
+                            ${order.riderName ? `| Rider: ${escapeHtml(order.riderName)}` : ''}
+                        </div>
+                        <ul class="order-item-list">
+                            ${order.items.map(item => `<li>${item.quantity}x ${escapeHtml(item.dishName)}</li>`).join('')}
+                        </ul>
+                        <div class="order-total">Total: $${order.total.toFixed(2)}</div>
+                        
+                        ${next !== 'No Change' && next !== 'Delivering' ? `
+                            <button class="btn-action btn-status-update" 
+                                    onclick="updateOrderStatus('${order.id}', '${next}')">
+                                Mark as ${next}
+                            </button>
+                        ` : order.status === 'ReadyForPickup' ? `
+                            <button class="btn-action" style="background-color: #607d8b;" disabled>
+                                Waiting for Rider...
+                            </button>
+                        ` : order.status === 'Delivering' ? `
+                            <button class="btn-action" style="background-color: #2196f3;" disabled>
+                                Out for Delivery
+                            </button>
+                        ` : ''}
+
+                    </div>
+                `;
+            }).join('');
+        }
+        // --- END UPDATED renderOrders ---
+
+        function updateOrderStatus(orderId, newStatus) {
+            const orders = getOrders();
+            const order = orders.find(o => o.id === orderId);
+
+            if (!order || order.status === 'Delivered' || order.status === 'Cancelled' || order.status === 'Delivering') {
+                return; // Can't change Delivered/Cancelled or Rider-controlled orders
+            }
+
+            order.status = newStatus;
+            setOrders(orders);
+            toast(`Order #${orderId.slice(-4)} status updated to ${newStatus}!`);
+            renderOrders();
+            loadStats();
+        }
+
+        function renderMenu() {
+            const restaurant = getRestaurantData();
+            const menu = restaurant.menu || [];
+            const menuGrid = document.getElementById('menuGrid');
+
+            if (menu.length === 0) {
+                menuGrid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1; text-align: center; color: #888; padding: 2rem;">No dishes on the menu yet. Click "Add New Dish" to start.</div>';
+                return;
+            }
+
+            menuGrid.innerHTML = menu.map(dish => `
+                <div class="dish-card">
+                    <img src="${escapeHtml(dish.imageUrl || 'https://placehold.co/300x180/ffb380/2d1810?text=Food+Item')}" alt="${escapeHtml(dish.name)}" class="dish-image" onerror="this.onerror=null;this.src='https://placehold.co/300x180/ffb380/2d1810?text=Food+Item'">
+                    <div class="dish-content">
+                        <h4>${escapeHtml(dish.name)} <span style="font-size: 0.75rem; color: #888;">(${escapeHtml(dish.category)})</span></h4>
+                        <p>${escapeHtml(dish.description)}</p>
+                        <div class="dish-footer">
+                            <span class="dish-price">$${dish.price.toFixed(2)}</span>
+                            <div class="dish-actions">
+                                <button onclick="editDish('${dish.id}')">Edit ✏️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openTab(evt, tabName) {
+            // Get all elements with class="tab-content" and hide them
+            const tabcontent = document.getElementsByClassName("tab-content");
+            for (let i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+
+            // Get all elements with class="tab-btn" and remove the class "active"
+            const tablinks = document.getElementsByClassName("tab-btn");
+            for (let i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+
+            // Show the current tab, and add an "active" class to the button that opened the tab
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+
+        function openDishModal(dishId) {
+            const form = document.getElementById('dishForm');
+            form.reset();
+            currentEditDish = null;
+            document.getElementById('modalTitle').textContent = 'Add New Dish';
+            document.getElementById('dishId').value = '';
+
+            if (dishId) {
+                const restaurant = getRestaurantData();
+                currentEditDish = restaurant.menu.find(d => d.id === dishId);
+                if (currentEditDish) {
+                    document.getElementById('modalTitle').textContent = 'Edit Dish';
+                    document.getElementById('dishId').value = currentEditDish.id;
+                    document.getElementById('dishName').value = currentEditDish.name;
+                    document.getElementById('dishDescription').value = currentEditDish.description;
+                    document.getElementById('dishPrice').value = currentEditDish.price;
+                    document.getElementById('dishCategory').value = currentEditDish.category;
+                    document.getElementById('dishImageUrl').value = currentEditDish.imageUrl || '';
+                }
+            }
+
+            document.getElementById('dishModal').classList.add('open');
+        }
+
+        function closeDishModal() {
+            document.getElementById('dishModal').classList.remove('open');
+            currentEditDish = null;
+        }
+
+        function editDish(dishId) {
+            openDishModal(dishId);
+        }
+
+        document.getElementById('dishForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const dishData = {
+                id: document.getElementById('dishId').value || 'dish_' + Date.now(),
+                name: document.getElementById('dishName').value,
+                description: document.getElementById('dishDescription').value,
+                price: parseFloat(document.getElementById('dishPrice').value),
+                category: document.getElementById('dishCategory').value,
+                imageUrl: document.getElementById('dishImageUrl').value,
+            };
+
+            const users = getUsers();
+            const restaurant = users.restaurants.find(r => r.id === currentUser.id);
+
+            if (!restaurant.menu) restaurant.menu = [];
+
+            const existingIndex = restaurant.menu.findIndex(d => d.id === dishData.id);
+
+            if (existingIndex > -1) {
+                restaurant.menu[existingIndex] = dishData;
+                toast('✅ Dish updated!');
+            } else {
+                restaurant.menu.push(dishData);
+                toast('✅ Dish added!');
+            }
+            
+            setUsers(users);
+            closeDishModal();
+            renderMenu();
+            loadStats();
+        });
+
+        function logout() {
+            setCurrentUser(null);
+            window.location.href = 'index.html';
+        }
+
+        // --- CRITICAL FIX: Ensures initialization only runs after the DOM is fully ready. ---
+        window.onload = function() {
+            // Add event listener to close modal on outside click (only if the modal is open)
+            document.getElementById('dishModal').addEventListener('click', (e) => {
+                // Check if the click occurred directly on the overlay, not on the content inside
+                if (e.target === e.currentTarget) {
+                    closeDishModal();
+                }
+            });
+            
+            // Check authentication and initialize the app ONLY after the DOM is fully loaded.
+            if (checkAuth()) {
+                loadStats();
+                renderOrders();
+                renderMenu();
+                
+                // Set up polling for real-time updates
+                setInterval(() => {
+                    loadStats();
+                    renderOrders();
+                }, 10000);
+                
+                // Set default tab to 'Orders'
+                document.querySelector('.tab-btn.active').click();
+            }
+        };
+        // --- END CRITICAL FIX ---
+    </script>
+</body>
+</html>
